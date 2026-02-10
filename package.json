@@ -1,0 +1,35 @@
+{
+  "name": "stupid-mdns",
+  "version": "1.0.0",
+  "description": "Stupidly simple mDNS responder library.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alula/stupid-mdns.git"
+  },
+  "keywords": [
+    "mdns",
+    "multicast dns",
+    "dns",
+    "network",
+    "discovery",
+    "service discovery"
+  ],
+  "author": "Alula (https://alula.me)",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.2",
+  "devDependencies": {
+    "@types/node": "^25.2.2",
+    "typescript": "^5.9.3"
+  }
+}
