@@ -88,8 +88,9 @@ Sets the callback function that constructs the DNS records for announcements and
 The callback receives a `context` object with:
 - `hostname`: The full hostname (e.g., "my-device.local.").
 - `ttlSeconds`: Recommended TTL.
-- `pushAnswerRecord(record)`: Adds a record to the answer section.
-- `pushAdditionalRecord(record)`: Adds a record to the additional section.
+- `cacheFlush`: Whether to set the cache-flush bit (use for multicast/announcement).
+- `pushAnswerRecord(record)`: Add a record to the answer section.
+- `pushAdditionalRecord(record)`: Add a record to the additional section.
 
 ### `server.start()`
 
@@ -98,3 +99,7 @@ Starts the mDNS server, binds sockets, and sends initial announcements.
 ### `server.stop()`
 
 Stops the server, sends goodbye packets (TTL=0), and closes sockets.
+
+### `server.reannounce()`
+
+Sends multicast announcements immediately (e.g. after records change). No-op if the server is not started.

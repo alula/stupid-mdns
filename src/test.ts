@@ -58,7 +58,12 @@ async function main(): Promise<void> {
     );
   }
 
-  const server = createMdnsServer({ hostname });
+  const server = createMdnsServer({
+    hostname,
+    debugLog: (message) => {
+      console.debug(`[DEBUG] ${message}`);
+    },
+  });
 
   server.setAnnouncementCallback((ctx) => {
     if (ipv4 != null) {

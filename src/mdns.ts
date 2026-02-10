@@ -19,7 +19,7 @@ const MDNS_RESPONSE_FLAGS = 0x8400;
 const MDNS_DEFAULT_TTL_SECONDS = 120;
 const LEGACY_UNICAST_MAX_TTL_SECONDS = 10;
 
-/** Single resource record pushed by the user in the announcement callback. */
+/** A single DNS resource record (type, class, TTL, rdata) for use in the announcement callback. */
 export interface MdnsResourceRecord {
   type: number;
   classValue: number;
@@ -27,34 +27,47 @@ export interface MdnsResourceRecord {
   rdata: Buffer;
 }
 
-/** Context passed to the announcement callback; use it to push answer and additional records. */
+/** Context passed to the announcement callback. Use it to push answer and additional records. */
 export interface MdnsRecordBuilderContext {
-  /** Normalized hostname (e.g. "host.local.") used for this server. */
+  /** Full hostname (e.g. "my-device.local."). */
   hostname: string;
-  /** Suggested TTL for this response (announcement, goodbye, or query reply). */
+  /** Recommended TTL for this response. */
   ttlSeconds: number;
-  /** Suggested cache-flush bit (true for multicast/announcement, false for legacy unicast). */
+  /** Whether to set cache-flush (true for multicast/announcement, false for legacy unicast). */
   cacheFlush: boolean;
+  /** Add a record to the answer section. */
   pushAnswerRecord(record: MdnsResourceRecord): void;
+  /** Add a record to the additional section. */
   pushAdditionalRecord(record: MdnsResourceRecord): void;
 }
 
+/** Callback that builds DNS records for announcements and query responses. */
 export type AnnouncementCallback = (ctx: MdnsRecordBuilderContext) => void;
 
+/** Options for creating an mDNS server. */
 export interface MdnsServerOptions {
+  /** Hostname to announce (e.g. "my-device"); ".local" is appended. */
   hostname: string;
+  /** Network interface for IPv4 (optional). */
   interface4?: string;
+  /** Network interface for IPv6 (optional). */
   interface6?: string;
-  /** Default TTL for responses when using the callback (e.g. 120). */
+  /** Default TTL for records in seconds (default: 120). */
   ttlSeconds?: number;
+  /** Optional callback for debug logs. */
   debugLog?: (message: string) => void;
 }
 
+/** mDNS server: set callback, start/stop, and optionally reannounce. */
 export interface MdnsServer {
-  /** Set the callback that provides answer/additional records for announcements and query replies. */
+  /** Set the callback that provides records for announcements and query responses. */
   setAnnouncementCallback(callback: AnnouncementCallback): void;
+  /** Start the server, bind sockets, and send initial announcements. */
   start(): Promise<void>;
+  /** Stop the server, send goodbye packets (TTL=0), and close sockets. */
   stop(): Promise<void>;
+  /** Send multicast announcements now (e.g. after records change). No-op if not started. */
+  reannounce(): Promise<void>;
 }
 
 interface ResourceRecord {
@@ -206,6 +219,13 @@ class MdnsServerImpl implements MdnsServer {
     await Promise.allSettled(
       this.#sockets.map((entry) => closeSocket(entry.socket))
     );
+  }
+
+  async reannounce(): Promise<void> {
+    if (!this.#started || this.#closed) {
+      return;
+    }
+    await this.sendAnnouncements(this.#ttlSeconds);
   }
 
   private configureSockets(): void {
@@ -408,6 +428,7 @@ class MdnsServerImpl implements MdnsServer {
   }
 }
 
+/** Creates a new mDNS server instance. */
 export function createMdnsServer(options: MdnsServerOptions): MdnsServer {
   return new MdnsServerImpl(options);
 }
